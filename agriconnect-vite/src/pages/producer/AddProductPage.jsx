@@ -1,17 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios'; // 1. IMPORT AXIOS
 
 function AddProductPage() {
   const navigate = useNavigate();
   const [imagePreview, setImagePreview] = useState(null);
+  
+  // 2. ADDED state for form inputs
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    category: 'Vegetables', // Default value
+    quantity: '',
+    price: '',
+    unit: 'per kg', // Default value
+  });
 
-  // --- AUTH CHECK ---
+  // 3. UPDATED Auth Check
   useEffect(() => {
-    if (sessionStorage.getItem('isLoggedIn') !== 'true' || sessionStorage.getItem('userType') !== 'Producer') {
+    const token = localStorage.getItem('token');
+    if (!token || localStorage.getItem('userType') !== 'Producer') {
       alert('Access Denied. Please log in as a Producer to view this page.');
       navigate('/');
     }
   }, [navigate]);
+
+  // A handler to update our state as the user types
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.id]: e.target.value,
+    });
+  };
 
   const handleImageChange = (event) => {
     const file = event.target.files[0];
@@ -21,14 +41,52 @@ function AddProductPage() {
         setImagePreview(e.target.result);
       };
       reader.readAsDataURL(file);
+      // In a real app, you'd also set this file to state for uploading
     }
   };
 
-  const handleSubmit = (event) => {
+  // 4. UPDATED handleSubmit to call the API
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const productName = event.target.elements['product-name'].value;
-    alert(`"${productName}" has been successfully listed!`);
-    navigate('/producer/dashboard');
+
+    // Get the token from storage
+    const token = localStorage.getItem('token');
+    if (!token) {
+      alert('You must be logged in to add a product.');
+      return;
+    }
+
+    // We must send the token in the headers
+    const config = {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
+    };
+
+    // Prepare the data to send
+    const productData = {
+      name: formData.name,
+      description: formData.description,
+      category: formData.category,
+      quantity: Number(formData.quantity),
+      price: Number(formData.price),
+      unit: formData.unit,
+      // Note: Image uploading is a more complex step
+      // For now, the backend will just use a null/default image
+    };
+
+    try {
+      // Call the API
+      await axios.post(`${import.meta.env.VITE_API_URL}/api/products`, productData, config);
+
+      alert(`"${productData.name}" has been successfully listed!`);
+      navigate('/producer/dashboard');
+
+    } catch (err) {
+      console.error('Failed to add product:', err);
+      alert('Failed to list product. Please try again.');
+    }
   };
 
   return (
@@ -39,22 +97,43 @@ function AddProductPage() {
           <p className="mt-2 text-md text-gray-600">Fill in the details below to add your produce to the marketplace.</p>
         </div>
 
+        {/* 5. UPDATED Form to use state */}
         <form id="add-product-form" className="mt-8 space-y-8" onSubmit={handleSubmit}>
           <div className="bg-white p-8 rounded-xl shadow-lg space-y-6">
             <div>
-              <label htmlFor="product-name" className="block text-sm font-medium text-gray-700">Product Name</label>
-              <input type="text" id="product-name" required placeholder="e.g., Fresh Organic Tomatoes" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm" />
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700">Product Name</label>
+              <input 
+                type="text" 
+                id="name" 
+                required 
+                placeholder="e.g., Fresh Organic Tomatoes" 
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+                value={formData.name}
+                onChange={handleChange} 
+              />
             </div>
 
             <div>
               <label htmlFor="description" className="block text-sm font-medium text-gray-700">Description</label>
-              <textarea id="description" rows="4" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm" placeholder="Describe your product, its quality, and origin."></textarea>
+              <textarea 
+                id="description" 
+                rows="4" 
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm" 
+                placeholder="Describe your product, its quality, and origin."
+                value={formData.description}
+                onChange={handleChange}
+              ></textarea>
             </div>
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="category" className="block text-sm font-medium text-gray-700">Category</label>
-                <select id="category" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm">
+                <select 
+                  id="category" 
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+                  value={formData.category}
+                  onChange={handleChange}
+                >
                   <option>Vegetables</option>
                   <option>Fruits</option>
                   <option>Grains</option>
@@ -63,18 +142,39 @@ function AddProductPage() {
               </div>
               <div>
                 <label htmlFor="quantity" className="block text-sm font-medium text-gray-700">Available Quantity</label>
-                <input type="number" id="quantity" required placeholder="e.g., 50" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm" />
+                <input 
+                  type="number" 
+                  id="quantity" 
+                  required 
+                  placeholder="e.g., 50" 
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+                  value={formData.quantity}
+                  onChange={handleChange} 
+                />
               </div>
             </div>
             
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="price" className="block text-sm font-medium text-gray-700">Price (₹)</label>
-                <input type="number" id="price" required placeholder="e.g., 30" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm" />
+                <input 
+                  type="number" 
+                  id="price" 
+                  required 
+                  placeholder="e.g., 30" 
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+                  value={formData.price}
+                  onChange={handleChange}
+                />
               </div>
               <div>
                 <label htmlFor="unit" className="block text-sm font-medium text-gray-700">Unit</label>
-                <select id="unit" className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm">
+                <select 
+                  id="unit" 
+                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 sm:text-sm"
+                  value={formData.unit}
+                  onChange={handleChange}
+                >
                   <option>per kg</option>
                   <option>per piece</option>
                   <option>per dozen</option>

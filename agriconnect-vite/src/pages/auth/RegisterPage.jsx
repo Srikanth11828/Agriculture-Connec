@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 
 function RegisterPage() {
   const [fullName, setFullName] = useState('');
@@ -9,27 +10,43 @@ function RegisterPage() {
   const [userType, setUserType] = useState('');
   const navigate = useNavigate();
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
+  const handleSubmit = async (event) => {
+  event.preventDefault();
 
-    if (!fullName || !email || !password || !confirmPassword) {
-      alert('Please fill out all the required fields.');
-      return;
-    }
+  // --- Form Validation (same as before) ---
+  if (!fullName || !email || !password || !confirmPassword) {
+    alert('Please fill out all the required fields.');
+    return;
+  }
+  if (password !== confirmPassword) {
+    alert('Passwords do not match. Please try again.');
+    return;
+  }
+  if (!userType) {
+    alert('Please select whether you are a Producer or a Consumer.');
+    return;
+  }
 
-    if (password !== confirmPassword) {
-      alert('Passwords do not match. Please try again.');
-      return;
-    }
+  // --- API Call ---
+  try {
+    // 1. Call your backend API's /register endpoint
+    await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/register`, {
+      fullName,
+      email,
+      password,
+      userType
+    });
 
-    if (!userType) {
-      alert('Please select whether you are a Producer or a Consumer.');
-      return;
-    }
-
+    // 2. If successful, tell the user and send them to the login page
     alert('Account created successfully! You can now log in.');
     navigate('/'); // Redirect to login page
-  };
+
+  } catch (err) {
+    // 3. If it fails (e.g., user already exists)
+    alert('Registration failed. That email may already be in use.');
+    console.error(err);
+  }
+};
 
   return (
     <div className="background-container min-h-screen flex items-center justify-center p-4">

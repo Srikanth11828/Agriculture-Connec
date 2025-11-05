@@ -1,14 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios'; // 1. IMPORT AXIOS
 
-// In a real app, this data would come from an API
-const allProducts = [
-  { id: 'tomatoes', name: 'Fresh Organic Tomatoes', price: '₹30', unit: '/ kg', farmer: 'Ram Singh', category: 'vegetable', img: '/images/tomatoes.jpg' },
-  { id: 'mangoes', name: 'Alphonso Mangoes', price: '₹600', unit: '/ dozen', farmer: 'Sita Devi', category: 'fruit', img: '/images/mangoes.jpg' },
-  { id: 'cucumbers', name: 'Crisp Green Cucumbers', price: '₹20', unit: '/ kg', farmer: 'Mohan Lal', category: 'vegetable', img: '/images/cucumbers.jpg' },
-  { id: 'wheat', name: 'Golden Wheat Grains', price: '₹2,200', unit: '/ quintal', farmer: 'Harpreet Kaur', category: 'grain', img: '/images/wheat.jpg' },
-  { id: 'milk', name: 'Fresh Cow Milk', price: '₹50', unit: '/ liter', farmer: 'Raju Yadav', category: 'dairy', img: '/images/milk.jpeg' },
-];
+// 2. DELETED the static 'allProducts' array
 
 const filters = [
   { key: 'all', name: 'All' },
@@ -21,15 +15,34 @@ const filters = [
 function ConsumerDashboard() {
   const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [filteredProducts, setFilteredProducts] = useState(allProducts);
+  
+  // 3. ADDED state for products
+  const [products, setProducts] = useState([]); // Master list
+  const [filteredProducts, setFilteredProducts] = useState([]); // List to display
 
-  // --- AUTH CHECK ---
+  // 4. UPDATED Auth Check (uses localStorage)
   useEffect(() => {
-    if (sessionStorage.getItem('isLoggedIn') !== 'true' || sessionStorage.getItem('userType') !== 'Consumer') {
+    const token = localStorage.getItem('token');
+    if (!token || localStorage.getItem('userType') !== 'Consumer') {
       alert('Access Denied. Please log in as a Consumer to view this page.');
       navigate('/');
     }
   }, [navigate]);
+
+  // 5. ADDED useEffect to fetch products from API
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const res = await axios.get(`${import.meta.env.VITE_API_URL}/api/products`);
+        setProducts(res.data);
+        setFilteredProducts(res.data); // Initially, show all
+      } catch (err) {
+        console.error('Failed to fetch products:', err);
+        alert('Could not load products. Please try again later.');
+      }
+    };
+    fetchProducts();
+  }, []); // [] means this runs once on page load
 
   // --- FILTERING LOGIC ---
   useEffect(() => {
@@ -39,14 +52,15 @@ function ConsumerDashboard() {
       handleFilterChange(preselectedCategory);
       sessionStorage.removeItem('preselectedCategory'); // Clean up
     }
-  }, []); // Runs only once on mount
+  }, [products]); // Re-run this if products load *after* preselectedCategory is set
 
+  // 6. UPDATED filter logic to use state
   const handleFilterChange = (category) => {
     setSelectedCategory(category);
     if (category === 'all') {
-      setFilteredProducts(allProducts);
+      setFilteredProducts(products);
     } else {
-      setFilteredProducts(allProducts.filter(p => p.category === category));
+      setFilteredProducts(products.filter(p => p.category.toLowerCase() === category));
     }
   };
 
@@ -76,25 +90,40 @@ function ConsumerDashboard() {
           ))}
         </div>
 
+        {/* 7. UPDATED JSX to map API data */}
         <div id="product-grid" className="grid grid-cols-1 gap-y-10 sm:grid-cols-2 gap-x-6 lg:grid-cols-3 xl:grid-cols-4 xl:gap-x-8 fade-in" style={{ '--delay': '400ms' }}>
           {filteredProducts.map(product => (
             <Link
-              key={product.id}
-              to={`/product/${product.id}`}
+              key={product._id} // Use database _id
+              to={`/product/${product._id}`} // Use database _id
               className="product-card group block bg-white rounded-lg shadow-lg overflow-hidden transition duration-300 hover:shadow-2xl"
             >
               <div className="image-wrapper w-full h-56">
-                <img src={product.img} alt={product.name} className="w-full h-full object-cover" />
+                <img 
+                  src={`https://placehold.co/600x400/EFEFEF/333?text=${product.name}`} // Placeholder image
+                  alt={product.name} 
+                  className="w-full h-full object-cover" 
+                />
               </div>
               <div className="p-4">
                 <h3 className="text-md font-semibold text-gray-800">{product.name}</h3>
                 <p className="mt-2 text-lg font-bold text-gray-900">
-                  {product.price} <span className="text-sm font-normal text-gray-500">{product.unit}</span>
+                  ₹{product.price} <span className="text-sm font-normal text-gray-500">/ {product.unit}</span>
                 </p>
-                <p className="text-xs text-gray-500 mt-1">Farmer: {product.farmer}</p>
+                {/* Check if producer data exists before trying to access it */}
+                <p className="text-xs text-gray-500 mt-1">
+                  Farmer: {product.producer ? product.producer.fullName : 'N/A'}
+                </p>
               </div>
             </Link>
           ))}
+
+          {/* Added a message for when no products are found */}
+          {filteredProducts.length === 0 && (
+            <p className="text-gray-500 col-span-full text-center">
+              Loading products or none found in this category.
+            </p>
+          )}
         </div>
       </main>
     </>

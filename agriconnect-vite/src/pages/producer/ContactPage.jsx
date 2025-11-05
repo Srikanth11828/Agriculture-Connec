@@ -4,23 +4,28 @@ import { useNavigate } from 'react-router-dom';
 function ContactPage() {
   const navigate = useNavigate();
 
-  // --- AUTH CHECK ---
+  // --- 1. UPDATED Auth Check ---
+  // Changed from sessionStorage to localStorage
   useEffect(() => {
-    if (sessionStorage.getItem('isLoggedIn') !== 'true' || sessionStorage.getItem('userType') !== 'Producer') {
+    const token = localStorage.getItem('token');
+    if (!token || localStorage.getItem('userType') !== 'Producer') {
       alert('Access Denied. Please log in as a Producer to view this page.');
       navigate('/');
     }
   }, [navigate]);
 
+  // --- 2. Converted form logic to React ---
   const handleSubmit = (event) => {
     event.preventDefault();
     const name = event.target.elements.name.value;
-    
-    if (!name || !event.target.elements.email.value || !event.target.elements.message.value) {
+    const email = event.target.elements.email.value;
+    const message = event.target.elements.message.value;
+
+    if (!name || !email || !message) {
       alert('Please fill out all fields before sending.');
       return;
     }
-    
+
     alert(`Thank you, ${name}! Your message has been sent. We will get back to you shortly.`);
     event.target.reset(); // Reset the form
   };
@@ -36,6 +41,7 @@ function ContactPage() {
           {/* Contact Form */}
           <div>
             <h2 className="text-2xl font-bold text-gray-800 mb-6">Send us a Message</h2>
+            {/* 3. Added onSubmit to the form */}
             <form id="contact-form" className="space-y-6" onSubmit={handleSubmit}>
               <div>
                 <label htmlFor="name" className="sr-only">Full Name</label>

@@ -4,15 +4,18 @@ import { useNavigate } from 'react-router-dom';
 function CategoriesPage() {
   const navigate = useNavigate();
 
-  // --- AUTH CHECK ---
+  // --- 1. UPDATED Auth Check ---
+  // Changed from sessionStorage to localStorage
   useEffect(() => {
-    if (sessionStorage.getItem('isLoggedIn') !== 'true' || sessionStorage.getItem('userType') !== 'Consumer') {
+    const token = localStorage.getItem('token');
+    if (!token || localStorage.getItem('userType') !== 'Consumer') {
       alert('Access Denied. Please log in as a Consumer to view this page.');
       navigate('/');
     }
   }, [navigate]);
 
   const handleCategoryClick = (category) => {
+    // This logic stays the same. It works perfectly.
     sessionStorage.setItem('preselectedCategory', category);
     navigate('/dashboard'); // Navigate to the dashboard, which will read this value
   };
@@ -53,7 +56,7 @@ function CategoriesPage() {
           <div className="absolute inset-0 bg-black bg-opacity-40 transition-opacity duration-300 group-hover:bg-opacity-60"></div>
           <div className="relative h-full flex flex-col justify-center items-center text-center p-4">
             <h2 className="text-white font-bold text-3xl">Fruits</h2>
-            <div className="mt-4 opacity-0 transform translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+            <div className="mt-4 opacity-0 transform translate-y-4 group-hover:opacity-100 group-hover:translate-Y-0 transition-all duration-300">
               <span className="inline-block bg-white text-green-600 font-semibold py-2 px-5 rounded-full text-sm">
                 Shop Now <i className="fas fa-arrow-right ml-1"></i>
               </span>

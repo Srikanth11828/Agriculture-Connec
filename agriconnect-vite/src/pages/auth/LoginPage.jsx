@@ -1,28 +1,49 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 
 function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
 
-  const handleLogin = (userType) => {
-    if (!email || !password) {
-      alert('Please fill in both email and password fields.');
-      return;
+  const handleLogin = async (userType) => {
+  if (!email || !password) {
+    alert('Please fill in both email and password fields.');
+    return;
+  }
+
+  try {
+    // 1. Call your backend API
+    const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/login`, {
+      email,
+      password,
+    });
+
+    // 2. Check if the user type matches the button they clicked
+    if (res.data.userType !== userType) {
+      return alert(`Login failed: You are registered as a ${res.data.userType}.`);
     }
 
-    sessionStorage.setItem('isLoggedIn', 'true');
-    sessionStorage.setItem('userType', userType);
+    // 3. Save the token and user type to localStorage (it's better than sessionStorage)
+    localStorage.setItem('token', res.data.token);
+    localStorage.setItem('userType', res.data.userType);
 
-    alert(`Welcome! Logging you in as a ${userType}...`);
+    alert(`Welcome, ${res.data.name}!`);
 
+    // 4. Redirect to the correct dashboard
     if (userType === 'Producer') {
       navigate('/producer/dashboard');
     } else {
       navigate('/dashboard');
     }
-  };
+
+  } catch (err) {
+    // If the API sends an error (e.g., "Invalid credentials")
+    alert('Login failed. Please check your email and password.');
+    console.error(err);
+  }
+};
 
   return (
     <div className="background-container min-h-screen flex items-center justify-center p-4">
